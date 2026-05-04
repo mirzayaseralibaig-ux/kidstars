@@ -111,9 +111,9 @@ button {
 
 <script>
 
-/* LOGIN SYSTEM */
-const USER = "Parent";
-const PASS = "P@$$w0rd";
+/* LOGIN */
+const USER = "admin";
+const PASS = "1234";
 
 function login() {
     const u = document.getElementById('username').value;
@@ -137,7 +137,7 @@ function save() {
     localStorage.setItem('chores', JSON.stringify(chores));
 }
 
-/* KIDS */
+/* ADD KID */
 function addKid() {
     const name = document.getElementById('kidName').value.trim();
     if (!name) return;
@@ -147,23 +147,32 @@ function addKid() {
     renderKids();
 }
 
+/* SELECT KID (FIXED) */
+function selectKid(i) {
+    currentKid = i;
+    renderKids();
+}
+
+/* RENDER KIDS */
 function renderKids() {
     const div = document.getElementById('kids');
 
     div.innerHTML = kids.map((k,i)=>`
-        <div class="kid-card">
-            <b onclick="selectKid(${i})">${k.name}</b>
+        <div class="kid-card" style="
+            ${currentKid === i ? 'border:3px solid gold; background:#fff8dc;' : ''}
+        ">
+            <b onclick="selectKid(${i})" style="cursor:pointer;">
+                ${k.name}
+            </b>
+
             <div>${k.points} ⭐</div>
+
             <button class="bad" onclick="deleteKid(${i})">Delete</button>
         </div>
     `).join('');
 }
 
-function selectKid(i) {
-    currentKid = i;
-}
-
-/* DELETE */
+/* DELETE KID */
 function deleteKid(i) {
     if (!confirm("Delete kid?")) return;
     kids.splice(i,1);
@@ -171,24 +180,28 @@ function deleteKid(i) {
     renderKids();
 }
 
-/* TASKS */
+/* ADD TASK (FIXED) */
 function addChore() {
     let name = document.getElementById('choreName').value;
     let points = parseInt(document.getElementById('chorePoints').value);
     let type = document.getElementById('choreType').value;
 
-    if (!name || !points) return alert("Fill all");
+    if (!name || isNaN(points)) return alert("Fill all fields");
 
     if (points > 5) points = 5;
 
     chores.push({name, points, type});
+
     save();
     renderChores();
 }
 
-/* APPLY TASK */
+/* APPLY TASK (FIXED) */
 function applyChore(i) {
-    if (currentKid === null) return alert("Select kid");
+    if (currentKid === null) {
+        alert("Please select a kid first");
+        return;
+    }
 
     let chore = chores[i];
 
@@ -211,12 +224,16 @@ function renderChores() {
     badDiv.innerHTML = "";
 
     chores.forEach((c,i)=>{
-        const btn = `<button class="${c.type==='good'?'good':'bad'}" onclick="applyChore(${i})">
-            ${c.name} (${c.type==='good'?'+':'-'}${c.points})
-        </button>`;
+        const block = `
+            <div>
+                <button class="${c.type==='good'?'good':'bad'}" onclick="applyChore(${i})">
+                    ${c.name} (${c.type==='good'?'+':'-'}${c.points})
+                </button>
+            </div>
+        `;
 
-        if (c.type === "good") goodDiv.innerHTML += btn;
-        else badDiv.innerHTML += btn;
+        if (c.type === "good") goodDiv.innerHTML += block;
+        else badDiv.innerHTML += block;
     });
 }
 
