@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KidStars</title>
+
+<style>
+body {
+    font-family: 'Comic Sans MS', cursive;
+    background: linear-gradient(135deg, #ff9a9e, #fecfef);
+    padding:20px;
+}
+
+.container { max-width:900px; margin:auto; }
+
+/* LOGIN */
+.login {
+    background:white;
+    padding:20px;
+    border-radius:20px;
+    text-align:center;
+}
+
+input {
+    padding:10px;
+    margin:5px;
+    border-radius:15px;
+    border:2px solid #ffd93d;
+}
+
+/* BUTTONS */
+button {
+    padding:10px 15px;
+    border:none;
+    border-radius:20px;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    margin:5px;
+}
+
+.add-btn { background:#3498db; }
+.add-btn:hover { background:#2980b9; }
+
+.good { background:#4ecdc4; }
+.bad { background:#ff6b6b; }
+
+.kid-card {
+    background:white;
+    padding:15px;
+    margin:10px 0;
+    border-radius:15px;
+}
+
+.section {
+    margin-top:20px;
+    background:white;
+    padding:15px;
+    border-radius:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div id="loginDiv" class="login">
+    <h2>Login</h2>
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password">
+    <br>
+    <button class="add-btn" onclick="login()">Login</button>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none;">
+
+<h1>⭐ KidStars</h1>
+
+<input id="kidName" placeholder="Add kid">
+<button class="add-btn" onclick="addKid()">Add Kid</button>
+
+<div id="kids"></div>
+
+<!-- TASKS -->
+<div class="section">
+    <h3>Add Custom Task</h3>
+    <input id="choreName" placeholder="Task name">
+    <input id="chorePoints" type="number" placeholder="Points (max 5)">
+    <select id="choreType">
+        <option value="good">Good</option>
+        <option value="bad">Bad</option>
+    </select>
+    <button class="add-btn" onclick="addChore()">Add Task</button>
+</div>
+
+<div class="section">
+    <h3>Good Tasks</h3>
+    <div id="goodChores"></div>
+</div>
+
+<div class="section">
+    <h3>Bad Tasks</h3>
+    <div id="badChores"></div>
+</div>
+
+</div>
+
+<script>
+
+/* LOGIN SYSTEM */
+const USER = "Parent";
+const PASS = "P@$$w0rd";
+
+function login() {
+    const u = document.getElementById('username').value;
+    const p = document.getElementById('password').value;
+
+    if (u === USER && p === PASS) {
+        document.getElementById('loginDiv').style.display = "none";
+        document.getElementById('app').style.display = "block";
+    } else {
+        alert("Wrong login");
+    }
+}
+
+/* DATA */
+let kids = JSON.parse(localStorage.getItem('kids')) || [];
+let chores = JSON.parse(localStorage.getItem('chores')) || [];
+let currentKid = null;
+
+function save() {
+    localStorage.setItem('kids', JSON.stringify(kids));
+    localStorage.setItem('chores', JSON.stringify(chores));
+}
+
+/* KIDS */
+function addKid() {
+    const name = document.getElementById('kidName').value.trim();
+    if (!name) return;
+
+    kids.push({name, points:0});
+    save();
+    renderKids();
+}
+
+function renderKids() {
+    const div = document.getElementById('kids');
+
+    div.innerHTML = kids.map((k,i)=>`
+        <div class="kid-card">
+            <b onclick="selectKid(${i})">${k.name}</b>
+            <div>${k.points} ⭐</div>
+            <button class="bad" onclick="deleteKid(${i})">Delete</button>
+        </div>
+    `).join('');
+}
+
+function selectKid(i) {
+    currentKid = i;
+}
+
+/* DELETE */
+function deleteKid(i) {
+    if (!confirm("Delete kid?")) return;
+    kids.splice(i,1);
+    save();
+    renderKids();
+}
+
+/* TASKS */
+function addChore() {
+    let name = document.getElementById('choreName').value;
+    let points = parseInt(document.getElementById('chorePoints').value);
+    let type = document.getElementById('choreType').value;
+
+    if (!name || !points) return alert("Fill all");
+
+    if (points > 5) points = 5;
+
+    chores.push({name, points, type});
+    save();
+    renderChores();
+}
+
+/* APPLY TASK */
+function applyChore(i) {
+    if (currentKid === null) return alert("Select kid");
+
+    let chore = chores[i];
+
+    if (chore.type === "good") {
+        kids[currentKid].points += chore.points;
+    } else {
+        kids[currentKid].points = Math.max(0, kids[currentKid].points - chore.points);
+    }
+
+    save();
+    renderKids();
+}
+
+/* RENDER TASKS */
+function renderChores() {
+    const goodDiv = document.getElementById('goodChores');
+    const badDiv = document.getElementById('badChores');
+
+    goodDiv.innerHTML = "";
+    badDiv.innerHTML = "";
+
+    chores.forEach((c,i)=>{
+        const btn = `<button class="${c.type==='good'?'good':'bad'}" onclick="applyChore(${i})">
+            ${c.name} (${c.type==='good'?'+':'-'}${c.points})
+        </button>`;
+
+        if (c.type === "good") goodDiv.innerHTML += btn;
+        else badDiv.innerHTML += btn;
+    });
+}
+
+/* INIT */
+renderKids();
+renderChores();
+
+</script>
+
+</body>
+</html>
